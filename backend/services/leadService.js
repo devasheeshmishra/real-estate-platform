@@ -52,21 +52,10 @@ const getLeads = async ({
             "status"
         ];
 
-        if (sort) {
-            if (!allowedSortFields.includes(sort)) {
-                return res.status(400).json({
-                    message: "Invalid sort field."
-                });
-            }
-
-            const sortOrder =
-                order && order.toLowerCase() === "desc"
-                    ? "DESC"
-                    : "ASC";
-
-            baseQuery += ` ORDER BY ${sort} ${sortOrder}`;
-        } else {
-            baseQuery += " ORDER BY id ASC";
+        if (sort && !allowedSortFields.includes(sort)) {
+            const error = new Error("Invalid sort field.");
+            error.statusCode = 400;
+            throw error;
         }
 
         // Pagination

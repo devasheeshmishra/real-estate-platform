@@ -1,5 +1,6 @@
 const express = require('express');
 const leadRoutes = require("./routes/leadRoutes");
+const errorHandler = require("./middleware/errorHandler");
 
 const app = express();
 
@@ -9,6 +10,8 @@ const PORT = 5000;
 app.use(express.json());
 
 app.use("/api/leads", leadRoutes);
+
+app.use(errorHandler);
 
 // ========================================
 // START THE SERVER

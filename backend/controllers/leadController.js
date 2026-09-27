@@ -1,4 +1,9 @@
 const {
+    validateCreateLead,
+    validateUpdateLead
+} = require("../validators/leadValidator");
+
+const {
     getLeads: getLeadsFromService,
     getLeadById: getLeadByIdService,
     createLead: createLeadService,
@@ -9,7 +14,7 @@ const {
 // ========================================
 // GET ALL LEADS
 // ========================================
-const getLeads = async (req, res) => {
+const getLeads = async (req, res, next) => {
     try {
         const {
             status,
@@ -53,24 +58,14 @@ const getLeads = async (req, res) => {
         res.status(200).json(result);
 
     } catch (error) {
-        console.error(
-            "Database query failed:",
-            error.message
-        );
-
-        res.status(error.statusCode || 500).json({
-            message:
-                error.statusCode === 400
-                    ? error.message
-                    : "Failed to fetch leads."
-        });
+        next(error);
     }
 };
 
 // ========================================
 // GET SINGLE LEAD
 // ========================================
-const getLeadById = async (req, res) => {
+const getLeadById = async (req, res, next) => {
     try {
         const id = Number(req.params.id);
 
@@ -84,11 +79,7 @@ const getLeadById = async (req, res) => {
 
         res.status(200).json(lead);
     }  catch (error) {
-        console.error("Database query failed:", error.message);
-
-        res.status(500).json({
-            message: "Failed to fetch lead"
-        });
+        next(error);
     }
 };
 
@@ -96,14 +87,19 @@ const getLeadById = async (req, res) => {
 // CREATE NEW LEAD
 // ========================================
 
-const createLead = async(req, res) => {
+const createLead = async(req, res, next) => {
     try {
         const {name, phone, status} = req.body || {};
 
-        // Validation
-        if (!name || !phone || !status) {
+        const validationError = validateCreateLead({
+            name,
+            phone,
+            status
+        });
+
+        if (validationError) {
             return res.status(400).json({
-                message: "Name, phone, and status are required"
+                message: validationError
             });
         }
 
@@ -116,14 +112,7 @@ const createLead = async(req, res) => {
         res.status(201).json(lead);
 
     } catch (error) {
-        console.error(
-            "Database query failed:",
-             error.message
-            );
-
-        res.status(500).json({
-            message: "Failed to create lead"
-        });
+        next(error);
     }
 };
 
@@ -131,51 +120,21 @@ const createLead = async(req, res) => {
 // UPDATE LEAD
 // ========================================
 
-const updateLead = async (req, res) => {
+const updateLead = async (req, res, next) => {
     try {
         const id = Number(req.params.id);
 
         const { name, phone, status } = req.body || {};
 
-        // Check whether at least one field is provided for update
-        if (
-            name === undefined &&
-            phone === undefined &&
-            status === undefined
-        ) {
-            return res.status(400).json({
-                message: "At least one field is required to update."
-            });
-        }
+        const validationError = validateUpdateLead({
+            name,
+            phone,
+            status
+        });
 
-        // Validation for name
-        if (name !== undefined && name.trim() === "") {
+        if (validationError) {
             return res.status(400).json({
-                message: "Name cannot be empty."
-            })
-        }
-
-        // Validation for phone
-        if (phone !== undefined && !/^\d{10}$/.test(phone)) {
-            return res.status(400).json({
-                message: "Phone number must be a 10-digit number."
-            });
-        }
-
-        // Validation for status
-        const allowedStatuses = [
-            "New",
-            "Follow-up",
-            "Converted",
-            "Lost"
-        ];
-
-        if (
-            status !== undefined &&
-            !allowedStatuses.includes(status)
-        ) {
-            return res.status(400).json({
-                message: "Invalid status."
+                message: validationError
             });
         }
 
@@ -194,15 +153,7 @@ const updateLead = async (req, res) => {
         res.status(200).json(lead);
 
     } catch (error) {
-        console.error(
-            "Database query failed:",
-             error.message
-        );
-
-        res.status(500).json({
-            message: "Failed to update lead"
-        });
-
+        next(error);
     }
 };
 
@@ -210,7 +161,7 @@ const updateLead = async (req, res) => {
 // DELETE LEAD
 // ========================================
 
-const deleteLead = async(req, res) => {
+const deleteLead = async(req, res, next) => {
     try {
         const id = Number(req.params.id);
 
@@ -228,12 +179,7 @@ const deleteLead = async(req, res) => {
         });
 
     } catch (error) {
-        console.log("Database query failed:", error.message);
-
-        res.status(500).json({
-            message: "Failed to delete lead."
-        });
-
+        next(error);
     }
 };
 
