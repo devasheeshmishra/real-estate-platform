@@ -1,147 +1,175 @@
-const pool = require("../db");
+const prisma = require("../prismaClient");
 
 const getLeads = async ({
     status,
     search,
-    sort,
-    order,
-    pageNumber,
-    limitNumber
+    page = 1,
+    limit = 100,
+    sort = "id",
+    order = "asc"
 }) => {
-        let baseQuery = "SELECT * FROM leads";
-        let countQuery = "SELECT COUNT(*) AS total FROM leads";
+    const allowedSortFields = ["id", "name", "status"];
+    const allowedSortOrders = ["asc", "desc"];
 
-        const conditions = [];
-        const filterValues = [];
+    if (!allowedSortFields.includes(sort)) {
+        const error = new Error("Invalid sort field.");
+        error.statusCode = 400;
+        throw error;
+    }
 
-        // Status filter
-        if (status) {
-            filterValues.push(status);
+    if (!allowedSortOrders.includes(order)) {
+        const error = new Error("Invalid sort order.");
+        error.statusCode = 400;
+        throw error;
+    }
 
-            conditions.push(
-                `status ILIKE $${filterValues.length}`
-            );
-        }
+    const skip = (page - 1) * limit;
 
-        // Search by name or phone
-        if (search) {
-            filterValues.push(`%${search}%`);
+    const where = {};
 
-            conditions.push(`
-                (
-                    name ILIKE $${filterValues.length}
-                    OR phone LIKE $${filterValues.length}
-                )
-            `);
-        }
-
-        // WHERE clause
-        let whereClause = "";
-
-        if (conditions.length > 0) {
-            whereClause = " WHERE " + conditions.join(" AND ");
-        }
-
-        baseQuery += whereClause;
-        countQuery += whereClause;
-
-        // Sorting
-        const allowedSortFields = [
-            "id",
-            "name",
-            "status"
-        ];
-
-        if (sort && !allowedSortFields.includes(sort)) {
-            const error = new Error("Invalid sort field.");
-            error.statusCode = 400;
-            throw error;
-        }
-
-        // Pagination
-        const offset = (pageNumber - 1) * limitNumber;
-
-        const dataValues = [
-            ...filterValues,
-            limitNumber,
-            offset
-        ];
-
-        const limitParameter = filterValues.length + 1;
-        const offsetParameter = filterValues.length + 2;
-
-        baseQuery += `
-            LIMIT $${limitParameter}
-            OFFSET $${offsetParameter}
-        `;
-
-        const [dataResult, countResult] = await Promise.all([
-            pool.query(baseQuery, dataValues),
-            pool.query(countQuery, filterValues)
-        ]);
-
-        const totalRecords = Number(
-            countResult.rows[0].total
-        );
-
-        const totalPages = Math.ceil(
-            totalRecords / limitNumber
-        );
-
-        return {
-            data: dataResult.rows,
-            pagination: {
-                page: pageNumber,
-                limit: limitNumber,
-                totalRecords,
-                totalPages
-            }
+    // Status filter
+    if (status) {
+        where.status = {
+            equals: status,
+            mode: "insensitive"
         };
+    }
+
+    // Name / phone search
+    if (search) {
+        where.OR = [
+            {
+                name: {
+                    contains: search,
+                    mode: "insensitive"
+                }
+            },
+            {
+                phone: {
+                    contains: search
+                }
+            }
+        ];
+    }
+
+    const [data, totalRecords] = await Promise.all([
+        prisma.leads.findMany({
+            where,
+            skip,
+            take: limit,
+            orderBy: {
+                [sort]: order === "desc" ? "desc" : "asc"
+            }
+        }),
+        prisma.leads.count({
+            where
+        })
+    ]);
+
+    const totalPages = Math.ceil(totalRecords / limit);
+
+    return {
+        data,
+        pagination: {
+            page,
+            limit,
+            totalRecords,
+            totalPages
+        }
+    };
 };
 
 const getLeadById = async (id) => {
-    const result = await pool.query(
-        "SELECT * FROM leads WHERE id = $1",
-        [id]
-    );
-
-    return result.rows[0] || null;
+    return prisma.leads.findUnique({
+        where: {
+            id
+        },
+        include: {
+            lead_audit_logs: {
+                orderBy: {
+                    id: "desc"
+                },
+                select: {
+                    id: true,
+                    action: true,
+                    old_status: true,
+                    new_status: true,
+                    created_at: true
+                }
+            }
+        }
+    });
 };
 
 const createLead = async ({ name, phone, status }) => {
-    const result = await pool.query(
-        `INSERT INTO leads (name, phone, status)
-        VALUES ($1, $2, $3)
-        RETURNING *`,
-        [name, phone, status]
-    );
-
-    return result.rows[0];
+    return prisma.leads.create({
+        data: {
+            name,
+            phone,
+            status
+        }
+    });
 };
 
 const updateLead = async (id, { name, phone, status }) => {
-    const result = await pool.query(
-        `UPDATE leads
-        SET
-            name = COALESCE($1, name),
-            phone = COALESCE($2, phone),
-            status = COALESCE($3, status)
-        WHERE id = $4
-        RETURNING *`,
-        [name, phone, status, id]
-    );
+    return prisma.$transaction(async (tx) => {
 
-    return result.rows[0] || null;
-}
+        // Get the existing lead
+        const existingLead = await tx.leads.findUnique({
+            where: {
+                id
+            }
+        });
+
+        // Lead not found
+        if (!existingLead) {
+            return null;
+        }
+
+        // Update the lead
+        const updatedLead = await tx.leads.update({
+            where: {
+                id
+            },
+            data: {
+                ...(name !== undefined && { name }),
+                ...(phone !== undefined && { phone }),
+                ...(status !== undefined && { status })
+            }
+        });
+
+        // Create audit record only when status changes
+        if (
+            status !== undefined &&
+            status !== existingLead.status
+        ) {
+            await tx.lead_audit_logs.create({
+                data: {
+                    lead_id: id,
+                    action: "STATUS_CHANGED",
+                    old_status: existingLead.status,
+                    new_status: updatedLead.status
+                }
+            });
+        }
+        return updatedLead;
+    });
+};
 
 const deleteLead = async (id) => {
-    const result = await pool.query(
-        `DELETE FROM leads WHERE id = $1 RETURNING *`,
-        [id]
-    );
-
-    return result.rows[0] || null;
-}
+    try {
+        return await prisma.leads.delete({
+            where: {
+                id
+            }
+        });
+    } catch (error) {
+        if (error.code === "P2025") {
+            return null;
+        }
+        throw error;
+    }
+};
 
 module.exports = {
     getLeads,

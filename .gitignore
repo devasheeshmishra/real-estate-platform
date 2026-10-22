@@ -25,3 +25,6 @@ Thumbs.db
 
 # Temporary files
 *.tmp
+# Local coding-tool skill copies
+/backend/.claude/
+/backend/.windsurf/

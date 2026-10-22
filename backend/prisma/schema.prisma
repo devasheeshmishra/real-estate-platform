@@ -1,0 +1,30 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model lead_audit_logs {
+  id         Int      @id @default(autoincrement())
+  lead_id    Int
+  action     String   @db.VarChar(50)
+  old_status String?  @db.VarChar(20)
+  new_status String?  @db.VarChar(20)
+  created_at DateTime @default(now()) @db.Timestamp(6)
+
+  leads leads @relation(fields: [lead_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_lead")
+}
+
+model leads {
+  id              Int               @id @default(autoincrement())
+  name            String            @db.VarChar(100)
+  phone           String            @db.VarChar(15)
+  status          String            @db.VarChar(20)
+  created_at      DateTime          @default(now()) @db.Timestamp(6)
+  lead_audit_logs lead_audit_logs[]
+
+  @@index([name], map: "idx_leads_name")
+  @@index([status], map: "idx_leads_status")
+}

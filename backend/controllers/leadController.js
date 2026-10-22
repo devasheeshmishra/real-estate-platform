@@ -46,14 +46,14 @@ const getLeads = async (req, res, next) => {
             });
         }
 
-       const result = await getLeadsFromService({
-        status,
-        search,
-        sort,
-        order,
-        pageNumber,
-        limitNumber
-       });
+        const result = await getLeadsFromService({
+            status,
+            search,
+            sort,
+            order,
+            page: pageNumber,
+            limit: limitNumber
+        });
 
         res.status(200).json(result);
 
@@ -69,6 +69,12 @@ const getLeadById = async (req, res, next) => {
     try {
         const id = Number(req.params.id);
 
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(400).json({
+                message: "Lead ID must be a positive integer."
+            });
+        }
+
         const lead = await getLeadByIdService(id);
 
         if (!lead) {
@@ -78,7 +84,7 @@ const getLeadById = async (req, res, next) => {
         }
 
         res.status(200).json(lead);
-    }  catch (error) {
+    } catch (error) {
         next(error);
     }
 };
@@ -87,9 +93,9 @@ const getLeadById = async (req, res, next) => {
 // CREATE NEW LEAD
 // ========================================
 
-const createLead = async(req, res, next) => {
+const createLead = async (req, res, next) => {
     try {
-        const {name, phone, status} = req.body || {};
+        const { name, phone, status } = req.body || {};
 
         const validationError = validateCreateLead({
             name,
@@ -123,6 +129,12 @@ const createLead = async(req, res, next) => {
 const updateLead = async (req, res, next) => {
     try {
         const id = Number(req.params.id);
+
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(400).json({
+                message: "Lead ID must be a positive integer."
+            });
+        }
 
         const { name, phone, status } = req.body || {};
 
@@ -161,9 +173,15 @@ const updateLead = async (req, res, next) => {
 // DELETE LEAD
 // ========================================
 
-const deleteLead = async(req, res, next) => {
+const deleteLead = async (req, res, next) => {
     try {
         const id = Number(req.params.id);
+
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(400).json({
+                message: "Lead ID must be a positive integer."
+            });
+        }
 
         const lead = await deleteLeadService(id);
 
@@ -174,7 +192,7 @@ const deleteLead = async(req, res, next) => {
         }
 
         res.status(200).json({
-            message:"Lead deleted successfully",
+            message: "Lead deleted successfully",
             lead
         });
 
