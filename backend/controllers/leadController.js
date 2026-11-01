@@ -8,7 +8,8 @@ const {
     getLeadById: getLeadByIdService,
     createLead: createLeadService,
     updateLead: updateLeadService,
-    deleteLead: deleteLeadService
+    deleteLead: deleteLeadService,
+    getLeadStatistics: getLeadStatisticsService
 } = require("../services/leadService");
 
 // ========================================
@@ -201,10 +202,24 @@ const deleteLead = async (req, res, next) => {
     }
 };
 
+// ========================================
+// GET LEAD STATISTICS
+// ========================================
+const getLeadStatistics = async (req, res, next) => {
+    try {
+        const statistics = await getLeadStatisticsService();
+
+        res.status(200).json(statistics);
+    } catch (error) {
+        next(error);
+    }
+};
+
 module.exports = {
     getLeads,
     getLeadById,
     createLead,
     updateLead,
-    deleteLead
+    deleteLead,
+    getLeadStatistics
 };

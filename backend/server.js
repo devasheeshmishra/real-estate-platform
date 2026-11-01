@@ -2,9 +2,17 @@
 const express = require("express");
 const leadRoutes = require("./routes/leadRoutes");
 const errorHandler = require("./middleware/errorHandler");
+const cors = require('cors');
 
 const app = express();
 const PORT = 5000;
+
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+  }),
+);
+
 
 // Middleware to parse JSON requests
 app.use(express.json());

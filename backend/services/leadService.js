@@ -171,10 +171,45 @@ const deleteLead = async (id) => {
     }
 };
 
+// ========================================
+// GET LEAD STATISTICS
+// ========================================
+const getLeadStatistics = async () => {
+    const [totalLeads, statusGroups] = await Promise.all([
+        prisma.leads.count(),
+
+        prisma.leads.groupBy({
+            by: ["status"],
+            _count: {
+                status: true
+            }
+        })
+    ]);
+
+    // Default counts
+    const statusCounts = {
+        New: 0,
+        "Follow-up": 0,
+        Converted: 0,
+        Lost: 0
+    };
+
+    // Update counts from database
+    statusGroups.forEach((group) => {
+        statusCounts[group.status] = group._count.status;
+    });
+
+    return {
+        totalLeads,
+        statusCounts
+    };
+};
+
 module.exports = {
     getLeads,
     getLeadById,
     createLead,
     updateLead,
-    deleteLead
+    deleteLead,
+    getLeadStatistics
 };

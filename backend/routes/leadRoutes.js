@@ -5,14 +5,17 @@ const {
     getLeadById,
     createLead,
     updateLead,
-    deleteLead
+    deleteLead,
+    getLeadStatistics
 } = require("../controllers/leadController");
 
 
 const router = express.Router();
 
 router.get("/", getLeads);
+router.get("/statistics", getLeadStatistics);
 router.get("/:id", getLeadById);
+
 router.post("/", createLead);
 router.put("/:id", updateLead);
 router.delete("/:id", deleteLead)
