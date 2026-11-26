@@ -220,6 +220,7 @@ button:disabled {
   background: #194782;
 }
 
+
 .button-secondary {
   border-color: #dce3ed;
   background: #ffffff;
@@ -229,6 +230,8 @@ button:disabled {
 .button-secondary:hover {
   background: #f5f7fb;
 }
+
+
 
 .message {
   margin: 16px 0 0;
@@ -608,6 +611,7 @@ button:disabled {
     opacity: 0.45;
     cursor: not-allowed;
 }
+
 
 @media (max-width: 1000px) {
   .stats-grid {

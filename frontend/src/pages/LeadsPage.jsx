@@ -1,12 +1,13 @@
 
 import { useEffect, useState } from 'react';
-import { 
-            createLead,
-            getLeads,
-            updateLead,
-            getLeadById,
-            getLeadStatistics
-        } from '../services/api';
+import useLeads from '../hooks/useLeads';
+import {
+    createLead,
+    updateLead,
+    getLeadById,
+    getLeadStatistics,
+    deleteLead,
+} from '../services/api';
 
 const initialForm = {
     name: '',
@@ -33,7 +34,6 @@ function formatCreatedAt(value) {
 }
 
 function LeadsPage() {
-    const [leads, setLeads] = useState([]);
     const [statistics, setStatistics] = useState({
         totalLeads: 0,
         statusCounts: {
@@ -45,8 +45,6 @@ function LeadsPage() {
     });
     const [statisticsLoading, setStatisticsLoading] = useState(true);
     const [statisticsError, setStatisticsError] = useState('');
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
 
     const [searchInput, setSearchInput] = useState('');
     const [statusInput, setStatusInput] = useState('All');
@@ -70,6 +68,10 @@ function LeadsPage() {
     const [editSuccess, setEditSuccess] = useState('');
     const [isUpdating, setIsUpdating] = useState(false);
 
+    const [deletingLeadId, setDeletingLeadId] = useState(null);
+    const [deleteError, setDeleteError] = useState('');
+    const [deleteSuccess, setDeleteSuccess] = useState('');
+
     const [refreshKey, setRefreshKey] = useState(0);
 
     const [pagination, setPagination] = useState({
@@ -79,49 +81,38 @@ function LeadsPage() {
         totalPages: 0,
     });
 
+    const {
+        leads,
+        loading,
+        error,
+    } = useLeads({
+        filters,
+        pagination,
+        refreshKey,
+        setPagination
+    })
+
     const [viewingLead, setViewingLead] = useState(null);
     const [detailsLoading, setDetailsLoading] = useState(false);
     const [detailsError, setDetailsError] = useState('');
 
+    // AUTO-CLEAR SUCCESS MESSAGES
     useEffect(() => {
-        let isActive = true;
-
-        async function loadLeads() {
-            setLoading(true);
-            setError('');
-
-            try {
-                const result = await getLeads({
-                    ...filters,
-                    page: pagination.page,
-                    limit: pagination.limit,
-                });
-
-                if (isActive) {
-                    setLeads(Array.isArray(result.data) ? result.data : []);
-                    setPagination((current) => ({
-                        ...current,
-                        ...result.pagination,
-                    }));
-                }
-            } catch (err) {
-                if (isActive) {
-                    setError(err.message || 'Unable to load leads.');
-                    setLeads([]);
-                }
-            } finally {
-                if (isActive) {
-                    setLoading(false);
-                }
-            }
+        if (!success && !editSuccess && !deleteSuccess) {
+            return;
         }
 
-        loadLeads();
+        const timerId = setTimeout(() => {
+            setSuccess('');
+            setEditSuccess('');
+            setDeleteSuccess('');
+        }, 3000);
 
         return () => {
-            isActive = false;
+            clearTimeout(timerId);
         };
-    }, [filters, pagination.page, pagination.limit, refreshKey]);
+    }, [success, editSuccess, deleteSuccess]);
+
 
     // ========================================
     // LOAD GLOBAL LEAD STATISTICS
@@ -180,8 +171,8 @@ function LeadsPage() {
             page: 1,
         }));
 
-        setFilters({ 
-            search: '', 
+        setFilters({
+            search: '',
             status: 'All',
         });
     }
@@ -301,6 +292,36 @@ function LeadsPage() {
             setEditError(error.message || 'Unable to update lead.');
         } finally {
             setIsUpdating(false);
+        }
+    }
+
+    async function handleDeleteLead(lead) {
+        const isConfirmed = window.confirm(
+            `Are you sure you want to delete "${lead.name}"?`
+        );
+
+        if (!isConfirmed) {
+            return;
+        }
+
+        setDeletingLeadId(lead.id);
+        setDeleteError('');
+        setDeleteSuccess('');
+
+        try {
+            await deleteLead(lead.id);
+
+            setDeleteSuccess(
+                `Lead "${lead.name}" deleted successfully.`
+            );
+
+            setRefreshKey((previous) => previous + 1);
+        } catch (error) {
+            setDeleteError(
+                error.message || 'Unable to delete lead.'
+            );
+        } finally {
+            setDeletingLeadId(null);
         }
     }
 
@@ -563,13 +584,21 @@ function LeadsPage() {
                                             >
                                                 View Details
                                             </button>
-
                                             <button
                                                 className="button button-primary button-small"
                                                 type="button"
                                                 onClick={() => handleEditClick(lead)}
                                             >
                                                 Edit
+                                            </button>
+                                            <button
+                                                className="button button-delete button-small"
+                                                type='button'
+                                                onClick={() => handleDeleteLead(lead)}
+                                                disabled={deletingLeadId === lead.id}
+                                                // variant="outlined" color="error"
+                                            >
+                                                {deletingLeadId === lead.id ? 'Deleting...': 'Delete'}
                                             </button>
                                         </td>
                                     </tr>
@@ -579,6 +608,18 @@ function LeadsPage() {
                     </div>
                 )}
             </section>
+
+            {deleteError && (
+                <p className="message message-error" role='alert'>
+                    {deleteError}
+                </p>
+            )}
+            {deleteSuccess && (
+                <p className="message message-success" role='status'>
+                    {deleteSuccess}
+                </p>
+            )}
+
             {detailsLoading && (
                 <div className="details-overlay">
                     <section className="details-panel" role="status">

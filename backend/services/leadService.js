@@ -5,10 +5,10 @@ const getLeads = async ({
     search,
     page = 1,
     limit = 100,
-    sort = "id",
-    order = "asc"
+    sort = "created_at",
+    order = "desc"
 }) => {
-    const allowedSortFields = ["id", "name", "status"];
+    const allowedSortFields = ["id", "name", "status", "created_at"];
     const allowedSortOrders = ["asc", "desc"];
 
     if (!allowedSortFields.includes(sort)) {
@@ -24,6 +24,11 @@ const getLeads = async ({
     }
 
     const skip = (page - 1) * limit;
+
+    const orderBy = [{ [sort]: order }];
+    if (sort !== "id") {
+        orderBy.push({ id: "desc" });
+    }
 
     const where = {};
 
@@ -57,9 +62,7 @@ const getLeads = async ({
             where,
             skip,
             take: limit,
-            orderBy: {
-                [sort]: order === "desc" ? "desc" : "asc"
-            }
+            orderBy
         }),
         prisma.leads.count({
             where

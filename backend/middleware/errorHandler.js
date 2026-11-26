@@ -28,6 +28,13 @@ const errorHandler = (err, req, res, next) => {
         });
     }
 
+    // Unique constraint violation, such as a duplicate lead phone number
+    if (err.code === "P2002") {
+        return res.status(409).json({
+            message: "A lead with this phone number already exists."
+        });
+    }
+
     // Foreign-key constraint violation
     if (err.code === "P2003") {
         return res.status(409).json({

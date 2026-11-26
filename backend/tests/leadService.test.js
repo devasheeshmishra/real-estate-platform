@@ -133,9 +133,10 @@ test("getLeads builds the correct filters, sorting, and pagination query", async
         },
         skip: 10,
         take: 10,
-        orderBy: {
-            name: "desc",
-        },
+        orderBy: [
+            { name: "desc" },
+            { id: "desc" }
+        ],
     });
 
     assert.deepEqual(mockPrisma.lastCountArgs, {
@@ -167,9 +168,14 @@ test("getLeads uses the correct default options", async () => {
         where: {},
         skip: 0,
         take: 100,
-        orderBy: {
-            id: "asc",
-        },
+        orderBy: [
+            {
+                created_at: "desc"
+            },
+            {
+                id: "desc"
+            }
+        ],
     });
 
     assert.deepEqual(mockPrisma.lastCountArgs, {
@@ -384,4 +390,12 @@ test("updateLead creates an audit log when status changes", async () => {
         mockPrisma.leads.update = originalUpdate;
         mockPrisma.lead_audit_logs.create = originalAuditCreate;
     }
+});
+
+test("getLeads does not add a duplicate ID tie-breaker when sorting by ID", async () => {
+    await leadService.getLeads({ sort: "id", order: "asc" });
+
+    assert.deepEqual(mockPrisma.lastFindManyArgs.orderBy, [
+        { id: "asc" },
+    ]);
 });
