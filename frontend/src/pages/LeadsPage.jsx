@@ -311,6 +311,13 @@ function LeadsPage() {
         try {
             await deleteLead(lead.id);
 
+            if (leads.length === 1 && pagination.page > 1) {
+                setPagination((current) => ({
+                    ...current,
+                    page: current.page - 1,
+                }));
+            }
+
             setDeleteSuccess(
                 `Lead "${lead.name}" deleted successfully.`
             );
@@ -596,7 +603,6 @@ function LeadsPage() {
                                                 type='button'
                                                 onClick={() => handleDeleteLead(lead)}
                                                 disabled={deletingLeadId === lead.id}
-                                                // variant="outlined" color="error"
                                             >
                                                 {deletingLeadId === lead.id ? 'Deleting...': 'Delete'}
                                             </button>
