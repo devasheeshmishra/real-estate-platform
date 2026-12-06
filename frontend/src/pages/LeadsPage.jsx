@@ -76,7 +76,7 @@ function LeadsPage() {
 
     const [pagination, setPagination] = useState({
         page: 1,
-        limit: 2,
+        limit: 5,
         totalRecords: 0,
         totalPages: 0,
     });
@@ -499,7 +499,9 @@ function LeadsPage() {
                             Search your records or filter by lead status.
                         </p>
                     </div>
-                    <span className="result-count">{leads.length} results</span>
+                    <span className="result-count">
+                        {pagination.totalRecords} results
+                    </span>
                 </div>
 
                 <form className="filter-form" onSubmit={handleFilterSubmit}>
@@ -672,6 +674,7 @@ function LeadsPage() {
                             }}
                         >
                             <option value={2}>2</option>
+                            <option value={5}>5</option>
                             <option value={10}>10</option>
                             <option value={20}>20</option>
                             <option value={50}>50</option>

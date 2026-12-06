@@ -25,6 +25,17 @@ Thumbs.db
 
 # Temporary files
 *.tmp
+
+# Database backups
+*.dump
+
+# Temporary review files
+*.patch
+*.before-review
+
 # Local coding-tool skill copies
 /backend/.claude/
 /backend/.windsurf/
+
+# DBeaver project metadata
+.project

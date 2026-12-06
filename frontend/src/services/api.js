@@ -26,7 +26,7 @@ export async function getLeads({
     search = '',
     status = '',
     page = 1,
-    limit = 2,
+    limit = 5,
 } = {}) {
     const params = new URLSearchParams();
 
